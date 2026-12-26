@@ -238,14 +238,14 @@ class MiscTabsMixin:
         groups = [names[:half], names[half:]]
 
         def header(parent):
-            ttk.Label(parent, text="Order", font=("Segoe UI", 9, "bold"),
+            ttk.Label(parent, text="Order", font=self.zoom.font(9, "bold"),
                       width=6).grid(row=0, column=0)
             ttk.Label(parent, text="", width=3).grid(row=0, column=1)
-            ttk.Label(parent, text="Name", font=("Segoe UI", 9, "bold"),
+            ttk.Label(parent, text="Name", font=self.zoom.font(9, "bold"),
                       width=18, anchor="w").grid(row=0, column=2, sticky="w")
-            ttk.Label(parent, text="ID", font=("Segoe UI", 9, "bold"),
+            ttk.Label(parent, text="ID", font=self.zoom.font(9, "bold"),
                       width=10).grid(row=0, column=3)
-            ttk.Label(parent, text="Count", font=("Segoe UI", 9, "bold"),
+            ttk.Label(parent, text="Count", font=self.zoom.font(9, "bold"),
                       width=7).grid(row=0, column=4)
 
         col_group_frames = []

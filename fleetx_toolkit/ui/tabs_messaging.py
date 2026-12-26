@@ -54,10 +54,11 @@ class MessagingTabMixin:
         self._msg_row_index = []          # row order -> phone, for click mapping
 
         # ── top bar ──
-        topbar = tk.Frame(tab, bg=self.C_BG, height=48)
+        topbar = tk.Frame(tab, bg=self.C_BG)
+        self.zoom.widget(topbar, height=48)
         topbar.pack(fill="x"); topbar.pack_propagate(False)
         tk.Label(topbar, text="  Messaging", bg=self.C_BG, fg=self.C_TEXT,
-                 font=("Segoe UI", 13, "bold")).pack(side="left")
+                 font=self.zoom.font(13, "bold")).pack(side="left")
         self.msg_sim = tk.StringVar(value=MESSAGING_SIM_NAMES[0])
         sim_cb = ttk.Combobox(topbar, textvariable=self.msg_sim, width=26,
                               state="readonly", values=MESSAGING_SIM_NAMES)
@@ -68,7 +69,7 @@ class MessagingTabMixin:
         self._msg_sim_cb = sim_cb
         # red marker for the CURRENTLY SELECTED sim when it is offline
         self.msg_sim_state = tk.Label(topbar, text="", bg=self.C_BG,
-                                      font=("Segoe UI", 9, "bold"))
+                                      font=self.zoom.font(9, "bold"))
         self.msg_sim_state.pack(side="left")
         self.msg_toggle_btn = tk.Button(topbar, text="▶ Start", relief="flat",
                                         bg=self.C_UNREAD, fg="white", bd=0,
@@ -76,7 +77,7 @@ class MessagingTabMixin:
                                         command=self._msg_toggle)
         self.msg_toggle_btn.pack(side="left", padx=4)
         self.msg_status = tk.Label(topbar, text="Stopped", bg=self.C_BG,
-                                   fg=self.C_MUTED, font=("Segoe UI", 9))
+                                   fg=self.C_MUTED, font=self.zoom.font(9))
         self.msg_status.pack(side="left", padx=8)
         # search box
         self.msg_search = tk.StringVar()
@@ -93,10 +94,10 @@ class MessagingTabMixin:
         body.pack(fill="both", expand=True)
 
         # sidebar
-        side = tk.Frame(body, bg=self.C_SIDEBAR, width=170)
+        side = tk.Frame(body, bg=self.C_SIDEBAR)
         side.pack(side="left", fill="y"); side.pack_propagate(False)
         conv_lbl = tk.Label(side, text="  ▤  Conversations", bg=self.C_SEL,
-                            fg=self.C_TEXT, font=("Segoe UI", 10), anchor="w",
+                            fg=self.C_TEXT, font=self.zoom.font(10), anchor="w",
                             padx=12, pady=10)
         conv_lbl.pack(fill="x", pady=(6, 0), padx=6)
         tk.Button(side, text="✚  New message", relief="flat", bg=self.C_ACCENT,
@@ -104,14 +105,26 @@ class MessagingTabMixin:
                   command=self._msg_new_message).pack(fill="x", pady=(10, 0), padx=6)
 
         # conversation list (scrollable)
-        listwrap = tk.Frame(body, bg=self.C_BG, width=300)
+        listwrap = tk.Frame(body, bg=self.C_BG)
         listwrap.pack(side="left", fill="y"); listwrap.pack_propagate(False)
-        self.msg_canvas = tk.Canvas(listwrap, bg=self.C_BG, highlightthickness=0,
-                                    width=300)
+        self.msg_canvas = tk.Canvas(listwrap, bg=self.C_BG, highlightthickness=0)
         sb = ttk.Scrollbar(listwrap, orient="vertical", command=self.msg_canvas.yview)
         self.msg_rows = tk.Frame(self.msg_canvas, bg=self.C_BG)
         self._msg_rows_window = self.msg_canvas.create_window(
-            (0, 0), window=self.msg_rows, anchor="nw", width=300)
+            (0, 0), window=self.msg_rows, anchor="nw")
+
+        def _fit_panels(e=None):
+            # The two side panels grow with zoom, but together never take more
+            # than 60% of the width, so the thread and Send button stay usable.
+            k = self.zoom.px(1000) / 1000
+            if body.winfo_width() > 1:
+                k = min(k, 0.6 * body.winfo_width() / 470)
+            side.configure(width=int(170 * k))
+            listwrap.configure(width=int(300 * k))
+            self.msg_canvas.configure(width=int(300 * k))
+            self.msg_canvas.itemconfigure(self._msg_rows_window, width=int(300 * k))
+        body.bind("<Configure>", _fit_panels)
+        self.zoom.on_change(body, _fit_panels)
         self.msg_rows.bind("<Configure>", lambda e: self.msg_canvas.configure(
             scrollregion=self.msg_canvas.bbox("all")))
         self.msg_canvas.configure(yscrollcommand=sb.set)
@@ -127,12 +140,14 @@ class MessagingTabMixin:
 
         tk.Frame(body, bg=self.C_DIVIDER, width=1).pack(side="left", fill="y")
 
+        self.zoom.on_change(self.msg_canvas, self._msg_zoom_rows)
+
         # thread pane
         right = tk.Frame(body, bg=self.C_BG)
         right.pack(side="left", fill="both", expand=True)
         self.msg_thread_lbl = tk.Label(right, text="Select a conversation",
                                        bg=self.C_BG, fg=self.C_TEXT,
-                                       font=("Segoe UI", 11, "bold"), anchor="w",
+                                       font=self.zoom.font(11, "bold"), anchor="w",
                                        padx=12, pady=10)
         self.msg_thread_lbl.pack(fill="x")
         tk.Frame(right, bg=self.C_DIVIDER, height=1).pack(fill="x")
@@ -158,7 +173,7 @@ class MessagingTabMixin:
         self.msg_thread_box = tk.Text(right, state="disabled", wrap="word",
                                       bg=TH.c("panel", self.C_BG), fg=self.C_TEXT,
                                       relief="flat", padx=12, pady=8,
-                                      font=("Segoe UI", 10), height=6,
+                                      font=self.zoom.font(10), height=6,
                                       highlightthickness=0)
         self.msg_thread_box._fx_role = "content"   # reading surface, not a field
         self.msg_thread_box.pack(fill="both", expand=True)
@@ -168,9 +183,9 @@ class MessagingTabMixin:
         # Timestamps are reference, not content: smaller and dimmer so they
         # stop competing with the message text.
         self.msg_thread_box.tag_config("meta", foreground=TH.c("ink_faint", "#8795A3"),
-                                       font=("Segoe UI", 8))
+                                       font=self.zoom.font(8))
         self.msg_thread_box.tag_config("meta_out", foreground=TH.c("ink_faint", "#8795A3"),
-                                       font=("Segoe UI", 8), justify="right")
+                                       font=self.zoom.font(8), justify="right")
 
     def _msg_apply_filter(self):
         self._msg_mark_activity()
@@ -190,7 +205,7 @@ class MessagingTabMixin:
         frm = ttk.Frame(dlg, padding=12); frm.pack(fill="both", expand=True)
 
         ttk.Label(frm, text=f"Send from: {DS.label_to_name(self.msg_sim.get())}",
-                  font=("Segoe UI", 9, "bold")).grid(row=0, column=0, columnspan=2, sticky="w")
+                  font=self.zoom.font(9, "bold")).grid(row=0, column=0, columnspan=2, sticky="w")
         ttk.Label(frm, text="To number(s):").grid(row=1, column=0, sticky="e", pady=6)
         num_var = tk.StringVar()
         num_e = ttk.Entry(frm, textvariable=num_var, width=34)
@@ -445,26 +460,27 @@ class MessagingTabMixin:
         row.pack(fill="x")
 
         # avatar circle (canvas)
-        av = tk.Canvas(row, width=44, height=44, bg=bg, highlightthickness=0)
+        av = tk.Canvas(row, bg=bg, highlightthickness=0)
         av.pack(side="left", padx=8, pady=6)
         col = M.avatar_color(phone)
-        av.create_oval(4, 4, 40, 40, fill=col, outline=col)
+        av.create_oval(4, 4, 40, 40, fill=col, outline=col, tags="disc")
         av.create_text(22, 22, text=M.avatar_initials(phone), fill="white",
-                       font=("Segoe UI", 10, "bold"))
+                       font=self.zoom.font(10, "bold"), tags="initials")
+        self._msg_size_avatar(av)
 
         mid = tk.Frame(row, bg=bg); mid.pack(side="left", fill="x", expand=True, pady=6)
         top = tk.Frame(mid, bg=bg); top.pack(fill="x")
         dot_lbl = tk.Label(top, text="● " if is_unread else "", bg=bg,
-                           fg=self.C_UNREAD, font=("Segoe UI", 8))
+                           fg=self.C_UNREAD, font=self.zoom.font(8))
         dot_lbl.pack(side="left")
         name_lbl = tk.Label(top, text=phone, bg=bg, fg=self.C_TEXT, anchor="w",
-                            font=("Segoe UI", 10, "bold" if is_unread else "normal"))
+                            font=self.zoom.font(10, "bold" if is_unread else "normal"))
         name_lbl.pack(side="left")
         time_lbl = tk.Label(top, text=M.last_time(self._msg_threads, phone), bg=bg,
-                            fg=self.C_MUTED, font=("Segoe UI", 8))
+                            fg=self.C_MUTED, font=self.zoom.font(8))
         time_lbl.pack(side="right", padx=8)
         prev_lbl = tk.Label(mid, text=M.preview_text(self._msg_threads, phone), bg=bg,
-                            fg=self.C_MUTED, anchor="w", font=("Segoe UI", 9),
+                            fg=self.C_MUTED, anchor="w", font=self.zoom.font(9),
                             justify="left")
         prev_lbl.pack(fill="x")
         # remember the widgets so selection changes can restyle in place
@@ -482,6 +498,18 @@ class MessagingTabMixin:
             child.bind("<Button-1>", handler)
 
         tk.Frame(self.msg_rows, bg=self.C_DIVIDER, height=1).pack(fill="x")
+
+    def _msg_size_avatar(self, av):
+        px = self.zoom.px
+        av.configure(width=px(44), height=px(44))
+        av.coords("disc", px(4), px(4), px(40), px(40))
+        av.coords("initials", px(22), px(22))
+
+    def _msg_zoom_rows(self):
+        """Resize the drawn avatars in place; the rows' text follows zoom itself."""
+        for _, parts, _, _ in getattr(self, "_msg_row_widgets", {}).values():
+            if parts[0].winfo_exists():
+                self._msg_size_avatar(parts[0])
 
     def _msg_open_phone(self, phone):
         self._msg_mark_activity()
@@ -521,8 +549,8 @@ class MessagingTabMixin:
                 if dot.winfo_exists():
                     dot.config(text="● " if is_unread else "", bg=bg)
                 if name.winfo_exists():
-                    name.config(bg=bg, font=("Segoe UI", 10,
-                                             "bold" if is_unread else "normal"))
+                    name.config(bg=bg, font=self.zoom.font(
+                        10, "bold" if is_unread else "normal"))
             except Exception:
                 return False
         # keep the signature in sync so the next poll doesn't force a rebuild

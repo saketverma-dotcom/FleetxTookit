@@ -60,6 +60,16 @@ def download_update(url, sha256, progress_cb=None):
             pass
         return None, f"Download failed: {e}"
 
+def _relaunch_env(environ=None):
+    """Environment for the relaunched exe, without this process's PyInstaller
+    markers. The new exe sits at the same path, so with the markers it takes
+    itself for a child of this one, looks for Python in our temp folder (gone by
+    then) and stops with "Failed to load Python DLL"."""
+    env = {k: v for k, v in (os.environ if environ is None else environ).items()
+           if not k.upper().startswith("_PYI_") and k.upper() != "_MEIPASS2"}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
 def apply_update_and_restart(new_path):
     """A running exe can't overwrite itself on Windows: spawn a detached .bat that
        waits for this process to exit, swaps the file, relaunches, deletes itself.
@@ -110,6 +120,6 @@ start "" "{exe}"
 :done
 del "%~f0"
 ''')
-    subprocess.Popen(["cmd", "/c", bat],
+    subprocess.Popen(["cmd", "/c", bat], env=_relaunch_env(),
                      creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | NEW_PROCESS_GROUP
     os._exit(0)

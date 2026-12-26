@@ -88,13 +88,12 @@ class CommandTabsMixin:
     def _open_command_manager(self):
         win = tk.Toplevel(self)
         win.title("Command Library")
-        win.geometry("720x520")
         win.grab_set()
 
         # Existing commands list
         lf = ttk.LabelFrame(win, text="Saved commands", padding=6)
         lf.pack(fill="both", expand=True, padx=8, pady=6)
-        lb = tk.Listbox(lf, font=("Consolas", 9))
+        lb = tk.Listbox(lf, font=self.zoom.font(9, family="Consolas"))
         lb.pack(side="left", fill="both", expand=True)
         sb = ttk.Scrollbar(lf, command=lb.yview)
         sb.pack(side="right", fill="y")
@@ -147,7 +146,7 @@ class CommandTabsMixin:
         cf = ttk.LabelFrame(win, text="Add from curl (paste full curl — commandId / commandName auto-detected)",
                             padding=6)
         cf.pack(fill="x", padx=8, pady=4)
-        curl_box = scrolledtext.ScrolledText(cf, height=5, font=("Consolas", 8))
+        curl_box = scrolledtext.ScrolledText(cf, height=5, font=self.zoom.font(8, family="Consolas"))
         curl_box.pack(fill="x")
 
         def add_curl():
@@ -165,6 +164,14 @@ class CommandTabsMixin:
                                           f"Type: {parsed['deviceType']}  Style: {parsed['style']}",
                                 parent=win)
         ttk.Button(cf, text="Parse & Add", command=add_curl).pack(anchor="w", pady=4)
+
+        # Sized last: wide enough for every field at the current zoom.
+        win.update_idletasks()
+        w = max(self.zoom.px(720), win.winfo_reqwidth())
+        h = max(self.zoom.px(520), win.winfo_reqheight())
+        win.geometry(f"{min(w, win.winfo_screenwidth() - 40)}x"
+                     f"{min(h, win.winfo_screenheight() - 120)}")
+
     def _tab_seq_commands(self):
         tab = self._scrollable_tab("Sequential 2-Phase", padding=8)
 

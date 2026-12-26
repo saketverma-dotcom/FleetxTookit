@@ -26,7 +26,7 @@ class SmsAuthMixin:
         self._sms_gate.pack(expand=True)
 
         ttk.Label(self._sms_gate, text="SMS / Messaging Login",
-                  font=("Segoe UI", 14, "bold")).grid(row=0, column=0, columnspan=2, pady=(0, 16))
+                  font=self.zoom.font(14, "bold")).grid(row=0, column=0, columnspan=2, pady=(0, 16))
         _rem_email, _rem_pw = load_sms_login()
         ttk.Label(self._sms_gate, text="Email:").grid(row=1, column=0, sticky="e", pady=4)
         self._sms_email = tk.StringVar(value=_rem_email)
@@ -140,7 +140,7 @@ class SmsAuthMixin:
         dlg.transient(self); dlg.grab_set(); dlg.resizable(False, False)
         frm = ttk.Frame(dlg, padding=14); frm.pack(fill="both", expand=True)
         ttk.Label(frm, text="Enter your SemySMS API token",
-                  font=("Segoe UI", 10, "bold")).pack(anchor="w")
+                  font=self.zoom.font(10, "bold")).pack(anchor="w")
         ttk.Label(frm, text="Stored securely on this PC only — asked just once.",
                   foreground="gray").pack(anchor="w", pady=(0, 8))
         var = tk.StringVar()
@@ -169,11 +169,12 @@ class SmsAuthMixin:
         for w in self._sms_content.winfo_children():
             w.destroy()
         bar = ttk.Frame(self._sms_content, padding=(6, 4)); bar.pack(fill="x")
+        # buttons first, so high zoom can't push them off the bar
+        ttk.Button(bar, text="Sign out", command=self._sms_signout).pack(side="right")
+        self._add_scale_controls(bar)
         ttk.Label(bar, text=f"Signed in: {self._sms_user}"
                             + ("  (admin)" if self._sms_is_admin else ""),
                   foreground="green").pack(side="left")
-        ttk.Button(bar, text="Sign out", command=self._sms_signout).pack(side="right")
-        self._add_scale_controls(bar)
         self._add_update_button(bar)
 
 
@@ -193,7 +194,7 @@ class SmsAuthMixin:
         self._sms_log_frame = ttk.LabelFrame(
             self._sms_paned, text="Live Log (drag divider above to resize)", padding=4)
         self._sms_log_box = _st.ScrolledText(self._sms_log_frame, height=7,
-                                             state="disabled", font=("Consolas", 9))
+                                             state="disabled", font=self.zoom.font(9, family="Consolas"))
         self._sms_log_box.pack(fill="both", expand=True)
         self._sms_log_box._fx_role = "log"
         self._sms_log_box.configure(**TH.tk_widget_colors("log"))
@@ -351,7 +352,7 @@ class SmsAuthMixin:
         dlg.transient(self); dlg.grab_set(); dlg.resizable(False, False)
         frm = ttk.Frame(dlg, padding=14); frm.pack(fill="both", expand=True)
         ttk.Label(frm, text="Share these with the user now —",
-                  font=("Segoe UI", 10, "bold")).pack(anchor="w")
+                  font=self.zoom.font(10, "bold")).pack(anchor="w")
         ttk.Label(frm, text="the password is hashed and cannot be shown again.",
                   foreground="gray").pack(anchor="w", pady=(0, 8))
         text = f"Email:    {email}\nPassword: {password}"

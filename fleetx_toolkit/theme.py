@@ -174,7 +174,7 @@ def apply_theme(root, name="classic"):
 
     style.configure("TNotebook", background=p["bg"], bordercolor=p["line"], tabmargins=(2, 4, 2, 0))
     style.configure("TNotebook.Tab", background=p["panel"], foreground=p["ink_dim"],
-                    bordercolor=p["line"], padding=(14, 8), font=("Segoe UI", 9))
+                    bordercolor=p["line"], padding=(14, 8))
     style.map("TNotebook.Tab",
               background=[("selected", p["panel2"]), ("active", p["raised"])],
               foreground=[("selected", p["accent"]), ("active", p["ink"])],

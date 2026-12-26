@@ -37,3 +37,25 @@ class TestVersionCompare:
         assert U._ver_tuple("3.11") > U._ver_tuple("3.9")
         assert U._ver_tuple("3.10") > U._ver_tuple("3.9.5")
         assert U._ver_tuple("4.0") > U._ver_tuple("3.11")
+
+
+class TestRelaunchEnvironment:
+    """v4.1.2: the new exe inherited the old one's PyInstaller variables, looked
+    for Python in the old temp folder and failed its first start."""
+
+    def test_pyinstaller_markers_are_removed(self):
+        env = U._relaunch_env({"PATH": "p", "_MEIPASS2": "x",
+                               "_PYI_APPLICATION_HOME_DIR": "x", "_PYI_ARCHIVE_FILE": "x"})
+        assert env == {"PATH": "p", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+    def test_the_swap_uses_it(self, monkeypatch, tmp_path):
+        exe, new = tmp_path / "app.exe", tmp_path / "app.exe.new"
+        exe.write_bytes(b"old"); new.write_bytes(b"new")
+        seen = {}
+        monkeypatch.setenv("_PYI_ARCHIVE_FILE", "x")
+        monkeypatch.setattr(U.sys, "executable", str(exe))
+        monkeypatch.setattr(U.subprocess, "Popen", lambda *a, **k: seen.update(k))
+        monkeypatch.setattr(U.os, "_exit", lambda code: None)
+        U.apply_update_and_restart(str(new))
+        assert "_PYI_ARCHIVE_FILE" not in seen["env"]
+        assert seen["env"]["PYINSTALLER_RESET_ENVIRONMENT"] == "1"

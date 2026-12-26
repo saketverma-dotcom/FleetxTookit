@@ -33,7 +33,7 @@ class BulkOnboardTabMixin:
 
         ttk.Label(tab, text="Runs 5 APIs in order per row: Device Add → Asset Add → "
                             "Vehicle Map → Asset→Account → Asset→Vehicle",
-                  font=("Segoe UI", 9, "bold")).pack(anchor="w")
+                  font=self.zoom.font(9, "bold")).pack(anchor="w")
         ttk.Label(tab, text="A failed step stops that row (later steps are marked SKIPPED); "
                             "other rows keep running.",
                   foreground="gray").pack(anchor="w", pady=(0, 6))
@@ -194,7 +194,9 @@ class BulkOnboardTabMixin:
         widths = {"device": 140, "vehicle": 90, "account": 80}
         for c in cols:
             self.bo_tree.heading(c, text=c if c in widths else c)
-            self.bo_tree.column(c, width=widths.get(c, 105), anchor="w")
+            self.bo_tree.column(c, anchor="w")
+        self.zoom.on_change(self.bo_tree, lambda: [
+            self.bo_tree.column(c, width=self.zoom.px(widths.get(c, 105))) for c in cols])
         vs = ttk.Scrollbar(parent, orient="vertical", command=self.bo_tree.yview)
         self.bo_tree.configure(yscrollcommand=vs.set)
         self.bo_tree.pack(side="left", fill="both", expand=True)
@@ -307,7 +309,7 @@ class BulkOnboardTabMixin:
         f = ttk.Frame(dlg, padding=14); f.pack(fill="both", expand=True)
 
         ttk.Label(f, text=f"Run Bulk Onboard on {s['count']} row(s)?",
-                  font=("Segoe UI", 11, "bold")).pack(anchor="w")
+                  font=self.zoom.font(11, "bold")).pack(anchor="w")
         ttk.Label(f, text=f"{s['writes']} API writes — 5 steps per row.",
                   foreground="gray").pack(anchor="w", pady=(0, 8))
 
@@ -315,7 +317,7 @@ class BulkOnboardTabMixin:
         def line(k, v):
             r = ttk.Frame(grid); r.pack(fill="x", anchor="w")
             ttk.Label(r, text=k, width=14, foreground="gray").pack(side="left")
-            ttk.Label(r, text=v, wraplength=460, justify="left").pack(side="left")
+            ttk.Label(r, text=v, wraplength=self.zoom.px(460), justify="left").pack(side="left")
         line("Accounts", " · ".join(f"{a} ({n})" for a, n in s["accounts"].items()))
         line("Device type", " · ".join(f"{t} ({n})" for t, n in s["device_types"].items()))
         d = self._bo_defaults()
@@ -333,7 +335,7 @@ class BulkOnboardTabMixin:
 
         for _, w in s["warnings"]:
             ttk.Label(f, text="⚠  " + w, foreground=TH.c("bad", "#c62828"),
-                      wraplength=520, justify="left").pack(anchor="w", pady=1)
+                      wraplength=self.zoom.px(520), justify="left").pack(anchor="w", pady=1)
 
         ack = tk.BooleanVar(value=not s["needs_ack"])
         if s["needs_ack"]:

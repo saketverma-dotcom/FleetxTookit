@@ -122,11 +122,13 @@ class AdminTabsMixin:
         self.grid_checks = {}   # (email, tab) -> BooleanVar
 
         # Header row
-        ttk.Label(self.grid_frame, text="User", font=("Segoe UI", 9, "bold"),
+        ttk.Label(self.grid_frame, text="User", font=self.zoom.font(9, "bold"),
                   width=30, anchor="w").grid(row=0, column=0, padx=2, pady=2, sticky="w")
         for ci, tabname in enumerate(CONTROLLABLE_TABS, start=1):
-            ttk.Label(self.grid_frame, text=tabname, font=("Segoe UI", 8, "bold"),
-                      wraplength=70, justify="center").grid(row=0, column=ci, padx=2, pady=2)
+            head = ttk.Label(self.grid_frame, text=tabname, justify="center",
+                             font=self.zoom.font(8, "bold"))
+            head.grid(row=0, column=ci, padx=2, pady=2)
+            self.zoom.widget(head, wraplength=70)
         ttk.Label(self.grid_frame, text="", width=4).grid(row=0, column=len(CONTROLLABLE_TABS)+1)
 
         # One row per user

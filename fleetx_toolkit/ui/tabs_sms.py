@@ -40,7 +40,7 @@ class SmsTabMixin:
         _sim_cb.bind("<Button-1>", lambda e: self._sim_refresh_status())
         _sim_cb.bind("<<ComboboxSelected>>", lambda e: self._sim_apply_status())
         self._sms_sim_cb = _sim_cb
-        self.sms_sim_state = ttk.Label(sf, text="", font=("Segoe UI", 9, "bold"))
+        self.sms_sim_state = ttk.Label(sf, text="", font=self.zoom.font(9, "bold"))
         self.sms_sim_state.pack(side="left")
         ttk.Label(sf, text="(used for pasted numbers, and for Excel rows with a blank SIM Name)",
                   foreground="gray").pack(side="left")
@@ -118,11 +118,14 @@ class SmsTabMixin:
         cols = ("num", "mobile", "sim", "sent", "status", "updated")
         self.sms_tree = ttk.Treeview(self.sms_status_frame, columns=cols,
                                      show="headings", height=9)
-        for c, t, w in [("num","#",40),("mobile","Mobile",130),("sim","SIM",120),
+        columns = [("num","#",40),("mobile","Mobile",130),("sim","SIM",120),
                         ("sent","Sent",70),("status","Delivery status",150),
-                        ("updated","Updated",90)]:
+                        ("updated","Updated",90)]
+        for c, t, _ in columns:
             self.sms_tree.heading(c, text=t)
-            self.sms_tree.column(c, width=w, anchor="w")
+            self.sms_tree.column(c, anchor="w")
+        self.zoom.on_change(self.sms_tree, lambda: [
+            self.sms_tree.column(c, width=self.zoom.px(w)) for c, _, w in columns])
         vs=ttk.Scrollbar(self.sms_status_frame, orient="vertical",
                          command=self.sms_tree.yview)
         self.sms_tree.configure(yscrollcommand=vs.set)

@@ -53,7 +53,11 @@ jobs:
           print(f"version gate ok: v{tag}")
 
       - name: Install dependencies
-        run: pip install requests openpyxl keyring pyinstaller
+        # Pinned on purpose. v4.1.1 and older start the new exe with leftover
+        # PyInstaller variables. An exe built with 6.10+ then fails its first start
+        # after an update ("Failed to load Python DLL"); 6.9.0 ignores them. Keep
+        # the pin until nobody is on v4.1.1 or older.
+        run: pip install requests openpyxl keyring pyinstaller==6.9.0
 
       - name: Generate exe version info
         shell: python

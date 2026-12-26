@@ -31,7 +31,7 @@ class TicketCommentsTabMixin:
         tab = self._scrollable_tab("Ticket Comments", padding=8)
 
         ttk.Label(tab, text="Comment on many tickets at once, then optionally re-assign them.",
-                  font=("Segoe UI", 9, "bold")).pack(anchor="w")
+                  font=self.zoom.font(9, "bold")).pack(anchor="w")
         ttk.Label(tab, text="Admin only. A ticket whose comment fails is never re-assigned.",
                   foreground="gray").pack(anchor="w", pady=(0, 6))
 

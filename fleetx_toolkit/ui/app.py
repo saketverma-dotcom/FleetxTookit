@@ -39,6 +39,7 @@ from .tabs_sms_auth import SmsAuthMixin
 from .tabs_asset_assign import AssetAssignTabMixin
 from .tabs_bulk_onboard import BulkOnboardTabMixin
 from .tabs_ticket_comments import TicketCommentsTabMixin
+from .zoom import MAX_ZOOM, MIN_ZOOM, Zoom, enable_dpi_awareness
 
 
 class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
@@ -49,8 +50,8 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
     tab UIs come from the mixins."""
 
     def __init__(self):
+        enable_dpi_awareness()          # must come before the window exists
         super().__init__()
-        self._enable_dpi_awareness()
         self.title("FleetX SMS / Messaging")
         self.geometry("1000x740")
         self.minsize(820, 560)          # below this the layout can't stay usable
@@ -63,26 +64,8 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         except Exception:
             self._ui_theme = "classic"
         TH.apply_theme(self, self._ui_theme)
-        self._init_ui_scale()
+        self.zoom = Zoom(self, load_settings().get("ui_scale", 1.0))
         self._build_sms_front()
-
-    @staticmethod
-    def _enable_dpi_awareness():
-        """On Windows, tell the OS we handle scaling ourselves so the UI is
-        rendered crisply at 125%/150% display scaling instead of being
-        bitmap-stretched (which blurs text and overflows layouts)."""
-        if sys.platform != "win32":
-            return
-        try:
-            import ctypes
-            try:
-                ctypes.windll.shcore.SetProcessDpiAwareness(1)   # system DPI aware
-            except Exception:
-                ctypes.windll.user32.SetProcessDPIAware()        # older Windows
-        except Exception:
-            pass
-
-    # ── UI scale: auto DPI factor × user preference ──
 
     def set_theme(self, name):
         """Switch palette in place and restyle the live widget tree.
@@ -94,6 +77,7 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         """
         self._ui_theme = "dark" if str(name).lower() == "dark" else "classic"
         TH.apply_theme(self, self._ui_theme)
+        self.zoom.apply_styles()
         try:
             s = load_settings(); s["ui_theme"] = self._ui_theme; save_settings(s)
         except Exception:
@@ -136,88 +120,32 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
                 pass
             self._recolor_tk_widgets(child)
 
-    def _init_ui_scale(self):
-        """Because we're DPI-aware, Windows no longer enlarges the app — so at
-        150% scaling everything would render tiny. We detect the real scale
-        factor and apply it ourselves, then multiply by the user's saved
-        preference so they can fine-tune text size."""
-        import tkinter.font as tkfont
-        # remember each named font's design size once
-        self._base_font_sizes = {}
-        for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont",
-                     "TkHeadingFont", "TkFixedFont", "TkTooltipFont",
-                     "TkCaptionFont", "TkSmallCaptionFont", "TkIconFont"):
-            try:
-                f = tkfont.nametofont(name)
-                self._base_font_sizes[name] = abs(int(f.cget("size"))) or 9
-            except Exception:
-                pass
-        try:
-            self._user_scale = float(load_settings().get("ui_scale", 1.0))
-        except Exception:
-            self._user_scale = 1.0
-        self._user_scale = min(1.8, max(0.7, self._user_scale))
-        self._apply_ui_scale(persist=False)
-
-    def _dpi_factor(self):
-        """1.0 at 96dpi, 1.25 at 120dpi, 1.5 at 144dpi (Windows 150%)."""
-        try:
-            return max(1.0, float(self.winfo_fpixels("1i")) / 96.0)
-        except Exception:
-            return 1.0
-
-    def _apply_ui_scale(self, persist=True):
-        import tkinter.font as tkfont
-        factor = self._dpi_factor() * self._user_scale
-        try:
-            self.tk.call("tk", "scaling", factor * 1.333)
-        except Exception:
-            pass
-        for name, base in self._base_font_sizes.items():
-            try:
-                tkfont.nametofont(name).configure(
-                    size=max(7, int(round(base * factor))))
-            except Exception:
-                pass
-        if persist:
-            try:
-                s = load_settings()
-                s["ui_scale"] = round(self._user_scale, 2)
-                save_settings(s)
-            except Exception:
-                pass
-        # Several headers can exist (FleetX header + SMS signed-in bar), each
-        # with its own percentage label. Keeping only the newest in
-        # self._scale_lbl left the visible one stuck at its initial value.
-        txt = f"{int(round(self._user_scale * 100))}%"
-        live = []
-        for lbl in getattr(self, "_scale_lbls", []):
-            try:
-                if lbl.winfo_exists():
-                    lbl.config(text=txt)
-                    live.append(lbl)
-            except Exception:
-                pass
-        self._scale_lbls = live
-
-    def _scale_step(self, delta):
-        self._user_scale = min(1.8, max(0.7, round(self._user_scale + delta, 2)))
-        self._apply_ui_scale()
+    def _scale_step(self, direction):
+        if not self.zoom.step(direction):
+            return
+        s = load_settings()
+        s["ui_scale"] = self.zoom.level
+        save_settings(s)
 
     def _add_scale_controls(self, parent):
-        """A− / A+ text-size controls, shown on both post-login headers."""
+        """A− / A+ zoom controls, shown on both post-login headers. Two headers
+        can exist at once, so each keeps its own label and buttons in step."""
         sf = ttk.Frame(parent)
         sf.pack(side="right", padx=8)
-        ttk.Button(sf, text="A−", width=3,
-                   command=lambda: self._scale_step(-0.1)).pack(side="left")
-        self._scale_lbl = ttk.Label(sf, width=6, anchor="center",
-                                    text=f"{int(round(self._user_scale * 100))}%")
-        self._scale_lbl.pack(side="left")
-        if not hasattr(self, "_scale_lbls"):
-            self._scale_lbls = []
-        self._scale_lbls.append(self._scale_lbl)
-        ttk.Button(sf, text="A+", width=3,
-                   command=lambda: self._scale_step(0.1)).pack(side="left")
+        minus = ttk.Button(sf, text="A−", width=3,
+                           command=lambda: self._scale_step(-1))
+        label = ttk.Label(sf, width=6, anchor="center")
+        plus = ttk.Button(sf, text="A+", width=3,
+                          command=lambda: self._scale_step(1))
+        for w in (minus, label, plus):
+            w.pack(side="left")
+
+        def refresh():
+            level = self.zoom.level
+            label.config(text=f"{round(level * 100)}%")
+            minus.state(["disabled" if level <= MIN_ZOOM else "!disabled"])
+            plus.state(["disabled" if level >= MAX_ZOOM else "!disabled"])
+        self.zoom.on_change(sf, refresh)
         return sf
 
     def _build_sms_front(self):
@@ -306,7 +234,7 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         self.login_frame.pack(expand=True)
 
         ttk.Label(self.login_frame, text="FleetX Toolkit Login",
-                  font=("Segoe UI", 16, "bold")).grid(row=0, column=0, columnspan=2, pady=(0, 20))
+                  font=self.zoom.font(16, "bold")).grid(row=0, column=0, columnspan=2, pady=(0, 20))
 
         saved_email, saved_pass = load_credentials()
         # FIX (v3.13.2): load_credentials() only returns an email when the user
@@ -567,17 +495,28 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         self.nb.add(outer, text=text)
         canvas = tk.Canvas(outer, highlightthickness=0)
         vsb = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=vsb.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        vsb.pack(side="right", fill="y")
+        hsb = ttk.Scrollbar(outer, orient="horizontal", command=canvas.xview)
+        canvas.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        outer.rowconfigure(0, weight=1)
+        outer.columnconfigure(0, weight=1)
+        canvas.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
         inner = ttk.Frame(canvas, padding=padding)
         win = canvas.create_window((0, 0), window=inner, anchor="nw")
 
-        def _on_inner(e):
+        def _fit(e=None):
+            # Fill the canvas width. If zoom makes the content wider than the
+            # window, keep its natural width and offer a horizontal scrollbar.
+            need, have = inner.winfo_reqwidth(), canvas.winfo_width()
+            canvas.itemconfigure(win, width=max(need, have))
+            if need > have > 1:
+                hsb.grid(row=1, column=0, sticky="ew")
+            else:
+                hsb.grid_remove()
             canvas.configure(scrollregion=canvas.bbox("all"))
-        inner.bind("<Configure>", _on_inner)
-        # keep inner width matched to the canvas so content fills horizontally
-        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(win, width=e.width))
+        inner.bind("<Configure>", _fit)
+        canvas.bind("<Configure>", _fit)
+        self.zoom.on_change(inner, lambda: self.after_idle(_fit))
         # mouse-wheel only while pointer is over this canvas
         def _wheel(ev):
             canvas.yview_scroll(int(-1 * (ev.delta / 120)), "units")
@@ -591,18 +530,25 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         top.pack(fill="x")
         who = state.user_email or "manual token"
         role = "ADMIN" if self.is_admin_user else "USER"
+        # Buttons are packed first: pack gives space in order, so at high zoom
+        # the text is what gets cut, never the A− needed to zoom back out.
+        ttk.Button(top, text="Logout", command=self._logout).pack(side="right")
+        self._add_scale_controls(top)
         ttk.Label(top, text=f"Logged in: {who}  [{role}]   |   v{APP_VERSION}   |   "
                             f"Token: {self.token[:8]}...",
                   foreground="green").pack(side="left")
         self._add_update_button(top)
-        ttk.Button(top, text="Logout", command=self._logout).pack(side="right")
-        self._add_scale_controls(top)
 
         # Runtime settings (persisted)
         s = load_settings()
         self.delay_var = tk.StringVar(value=str(s.get("delay_ms", DELAY_MS)))
         self.dry_run_var = tk.BooleanVar(value=False)   # always starts OFF for safety
         self.auto_retry_var = tk.BooleanVar(value=bool(s.get("auto_retry", True)))
+
+        # Packed before the split below, so STOP stays visible at any zoom.
+        btns = ttk.Frame(self)
+        btns.pack(side="bottom", fill="x", padx=8, pady=(0, 8))
+        ttk.Button(btns, text="STOP current run", command=self._stop).pack(side="right")
 
         # Notebook and Live Log share a draggable vertical split, so you can
         # resize how much room each gets (drag the divider). Both expand to fill.
@@ -659,12 +605,12 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
             self.nb.add(ph, text="No Access")
             ttk.Label(ph, text="You don't have access to any tools yet.\n\n"
                               "Ask the admin (saket.verma@fleetx.io) to grant you access.",
-                      font=("Segoe UI", 11)).pack(pady=40)
+                      font=self.zoom.font(11)).pack(pady=40)
 
         logf = ttk.LabelFrame(self._main_paned,
                               text="Live Log (drag divider above to resize)", padding=4)
         self.log_box = scrolledtext.ScrolledText(logf, height=8, state="disabled",
-                                                  font=("Consolas", 9))
+                                                  font=self.zoom.font(9, family="Consolas"))
         self.log_box.pack(fill="both", expand=True)
         self.log_box._fx_role = "log"
         self.log_box.configure(**TH.tk_widget_colors("log"))
@@ -674,10 +620,8 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         self._log_pane = logf
         self._main_paned.add(logf, weight=1)
 
-        btns = ttk.Frame(self)
-        btns.pack(fill="x", padx=8, pady=(0, 8))
-        ttk.Button(btns, text="STOP current run", command=self._stop).pack(side="right")
         self.nb.bind("<<NotebookTabChanged>>", self._on_tab_changed)
+        self.zoom.track_tabs(self.nb)
 
         # Tabs are built AFTER apply_theme(), so the classic tk widgets they
         # created (ScrolledText, Listbox, Canvas) still carry Tk's white
@@ -945,7 +889,7 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
                    command=lambda: path_var.set(
                        filedialog.askopenfilename(filetypes=[("Excel", "*.xlsx *.xls")]))
                    ).grid(row=1, column=2, padx=6)
-        paste = scrolledtext.ScrolledText(frame, height=5, width=60, font=("Consolas", 9))
+        paste = scrolledtext.ScrolledText(frame, height=5, width=60, font=self.zoom.font(9, family="Consolas"))
         paste.grid(row=2, column=0, columnspan=3, sticky="ew", pady=3)
         return {"mode": mode, "path": path_var, "paste": paste}
     def _get_ids(self, src):
@@ -1189,7 +1133,10 @@ class FleetXToolkit(DeviceTabsMixin, CommandTabsMixin, MiscTabsMixin,
         except ValueError:
             self.settings_status.config(text="Delay must be a number ≥ 200 ms.", foreground="red")
             return
-        save_settings({"delay_ms": d, "auto_retry": bool(self.auto_retry_var.get())})
+        # Merge: this file also holds the zoom level, theme and last email.
+        s = load_settings()
+        s.update(delay_ms=d, auto_retry=bool(self.auto_retry_var.get()))
+        save_settings(s)
         self.settings_status.config(text="Settings saved.", foreground="green")
     def _download_sample(self, kind, default_name):
         """Save a formatted sample .xlsx for the given tab kind."""
