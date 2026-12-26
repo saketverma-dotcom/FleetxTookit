@@ -101,15 +101,15 @@ class TestSampleTemplates:
 
 
 class TestSmsRowsExcel:
-    """Drives SmsTabMixin._sms_rows without Tk via a minimal stub."""
+    """Drives SmsRuns._sms_rows without Tk via a minimal stub."""
 
     class _V:
         def __init__(self, v): self._v = v
         def get(self): return self._v
 
     def _stub(self, path, cc="", sim="Airtel 1"):
-        from fleetx_toolkit.ui.tabs_sms import SmsTabMixin
-        s = SmsTabMixin.__new__(SmsTabMixin)
+        from fleetx_toolkit.runs.sms import SmsRuns
+        s = SmsRuns.__new__(SmsRuns)
         s.sms_mode = self._V("excel"); s.sms_path = self._V(path)
         s.sms_cc = self._V(cc); s.sms_sim = self._V(sim)
         s.errors = []
@@ -241,11 +241,11 @@ class TestDelayOverride:
     """SMS tab sets a per-run delay override that _current_delay honors."""
 
     def _fake(self):
-        from fleetx_toolkit.ui.app import FleetXToolkit
+        from fleetx_toolkit.runs.base import RunBase
         class V:
             def __init__(self, v): self.v = v
             def get(self): return self.v
-        f = FleetXToolkit.__new__(FleetXToolkit)
+        f = RunBase.__new__(RunBase)
         f.delay_var = V("1250")
         f._delay_override = None
         return f

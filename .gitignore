@@ -1,3 +1,8 @@
 
 # generated at build time
 build/version_info.txt
+.venv-new/
+
+# written next to the app when it runs from source
+logs/
+fleetx_toolkit_access.json

@@ -1,8 +1,20 @@
 {
-  "komal.bisht@fleetx.io": [
-    "Send Command"
+  "himanshu.gupta@fleetx.io": [
+    "Device Add",
+    "Assets",
+    "SMS Command",
+    "Messaging"
+  ],
+  "sakir.khan@fleetx.io": [
+    "SMS Command",
+    "Messaging"
   ],
   "vinay.tyagi@fleetx.io": [
-    "Tickets"
+    "Vehicle-Device Map",
+    "Send Command",
+    "Tickets",
+    "SMS Command",
+    "Messaging",
+    "Ticket Comments"
   ]
 }

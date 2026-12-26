@@ -11,10 +11,10 @@ content-type. These tests pin the shape so it cannot drift back.
 """
 import inspect
 
-from fleetx_toolkit.ui import tabs_devices
+from fleetx_toolkit.runs import devices
 
 
-SRC = inspect.getsource(tabs_devices.DeviceTabsMixin._run_sim_update)
+SRC = inspect.getsource(devices.DeviceRuns._run_sim_update)
 
 
 class TestRequestShape:
