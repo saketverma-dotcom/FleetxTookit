@@ -8,8 +8,8 @@ import datetime
 from PySide6.QtWidgets import QListWidget, QSizePolicy, QWidget
 
 from .. import logic as L
-from ..config import (APP_VERSION, ASSET_ATTACH_TYPE, ASSET_SUPPLIERS, ASSIGNEE_DIRECTORY,
-                      DEVICE_SUPPLIERS, LOGS_DIR, SENSOR_PRESETS, SIM_PROVIDERS)
+from ..config import (APP_VERSION, ASSET_ATTACH_TYPE, ASSET_KINDS, ASSET_SUPPLIERS,
+                      ASSIGNEE_DIRECTORY, DEVICE_SUPPLIERS, LOGS_DIR, SENSOR_PRESETS, SIM_PROVIDERS)
 from ..dialogs import filedialog, messagebox
 from ..io_utils import parse_curl_command, parse_pasted_ids
 from ..storage import save_commands
@@ -271,10 +271,20 @@ class ToolPages:
     # ── assets ──
 
     def _page_assets(self):
-        self.asset_model = W.Var("ESCORT_TDBLE")
-        self.asset_type = W.Var("FUEL_SENSOR")
-        self.asset_user = W.Var("14203")
-        self.asset_add_supplier = W.Var("CLIENT")
+        first = next(iter(ASSET_KINDS))
+        self.asset_kind = W.Var(first)
+        self.asset_name = W.Var(ASSET_KINDS[first]["name"])
+        self.asset_model = W.Var(ASSET_KINDS[first]["model"])
+        self.asset_type = W.Var(ASSET_KINDS[first]["type"])
+        self.asset_user = W.Var(ASSET_KINDS[first]["user"])
+        self.asset_add_supplier = W.Var(ASSET_KINDS[first]["supplier"])
+
+        def fill(kind):
+            for var, key in ((self.asset_name, "name"), (self.asset_model, "model"),
+                             (self.asset_type, "type"), (self.asset_user, "user"),
+                             (self.asset_add_supplier, "supplier")):
+                var.set(ASSET_KINDS[kind][key])
+        self.asset_kind.changed.connect(fill)
         self.asset_supplier = W.Var("HHD")
         src, self.asset_src = self._source(
             "Asset IDs", hint="The first column is read as the asset ID.")
@@ -282,13 +292,18 @@ class ToolPages:
             "Assets", "Add assets, or change the supplier on existing ones. "
                       "Both use the asset IDs below.",
             W.card("", src),
-            W.card("Add assets", W.fields(
-                W.field("Model", W.line(self.asset_model)),
-                W.field("Type", W.line(self.asset_type)),
-                W.field("Issued to user ID", W.line(self.asset_user)),
-                self._combo_field("Supplier", self.asset_add_supplier, ASSET_SUPPLIERS)),
-                W.label("The asset ID is also used as the name and product ID.", "dim", True),
-                W.row(self._go("Add Assets", self._run_asset_add, "Add assets"), None)),
+            W.card("Add assets",
+                   W.segments(self.asset_kind, [(k, k) for k in ASSET_KINDS]),
+                   W.fields(
+                       W.field("Name", W.line(self.asset_name, "Same as the asset ID")),
+                       W.field("Model", W.line(self.asset_model)),
+                       W.field("Type", W.line(self.asset_type)),
+                       W.field("Issued to user ID", W.line(self.asset_user, "Not sent")),
+                       self._combo_field("Supplier", self.asset_add_supplier, ASSET_SUPPLIERS)),
+                   W.label("The choice above fills these in, and you can change any of them. "
+                           "Every asset in the run gets the same name. The asset ID is also "
+                           "the product ID.", "dim", True),
+                   W.row(self._go("Add Assets", self._run_asset_add, "Add assets"), None)),
             W.card("Update supplier",
                    W.field("New supplier", W.line(self.asset_supplier, width=260)),
                    W.row(self._go("Update Supplier", self._run_asset_update,

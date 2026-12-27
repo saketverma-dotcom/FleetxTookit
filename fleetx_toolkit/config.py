@@ -19,7 +19,7 @@ DELAY_MS    = 1250
 TOKEN_PARAM = "udbhav"
 MOBILE_PARAM = "5754236272120"
 
-APP_VERSION = "5.0"
+APP_VERSION = "5.1"
 
 CRED_FILE     = os.path.join(os.path.expanduser("~"), ".fleetx_toolkit_creds.json")
 SETTINGS_FILE = os.path.join(os.path.expanduser("~"), ".fleetx_toolkit_settings.json")
@@ -65,7 +65,16 @@ SENSOR_PRESETS = [
 ]
 SIM_PROVIDERS  = ["ONOMONDO", "TATA", "AERIS", "AIRTEL", "VODAFONE", "BSNL", "JIO"]
 # Asset supplier choices (editable — type any value not in the list)
-ASSET_SUPPLIERS = ["CLIENT", "HHD", "ESCORT", "JOINTECH", "HOWEN", "STREAMAX"]
+ASSET_SUPPLIERS = ["CLIENT", "HHD", "ESCORT", "JOINTECH", "HOWEN", "STREAMAX",
+                   "DHANUKA_API"]
+# Starting values for the Add assets form. A blank name sends the asset ID as the
+# name, and a blank user leaves issuedToUserId out of the request.
+ASSET_KINDS = {
+    "Fuel sensor": {"name": "", "supplier": "CLIENT", "model": "ESCORT_TDBLE",
+                    "type": "FUEL_SENSOR", "user": "14203"},
+    "Dhanuka lock": {"name": "Dhanuka_Lock", "supplier": "DHANUKA_API",
+                     "model": "SAFE_BUDDY_V7", "type": "WELDED_LOCK", "user": ""},
+}
 # Device supplier choices (editable — default stays CLIENT)
 DEVICE_SUPPLIERS = ["CLIENT", "HHD", "ESCORT", "JOINTECH", "HOWEN", "STREAMAX",
                     "TELTONIKA", "QUECLINK", "CONCOX"]

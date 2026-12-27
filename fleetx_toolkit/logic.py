@@ -294,6 +294,19 @@ def build_onboard_asset(row, defaults):
             "issuedToUserId": int(_clean(defaults.get("issuedToUserId")) or 0)}
 
 
+def build_asset_add(asset_id, name="", supplier="", model="", asset_type="",
+                    issued_to=""):
+    """JSON body for POST /assets from the Assets page."""
+    aid = int(asset_id)
+    body = {"assetId": aid, "name": _clean(name) or aid,
+            "supplier": _clean(supplier) or "CLIENT",
+            "model": _clean(model), "type": _clean(asset_type),
+            "productId": aid, "status": "ACTIVE"}
+    if _clean(issued_to):
+        body["issuedToUserId"] = int(_clean(issued_to))
+    return body
+
+
 # ─────────────── Bulk ticket comments + reassignment (v3.18) ───────────────
 
 def comment_to_html(text):

@@ -95,20 +95,23 @@ class MiscRuns:
     def _run_asset_add(self):
         ids = self._get_ids(self.asset_src)
         if not ids: return
+        # Read once, so editing the form mid-run cannot mix two kinds of asset
+        name = self.asset_name.get().strip()
+        supplier = self.asset_add_supplier.get().strip() or "CLIENT"
+        model = self.asset_model.get().strip()
+        kind = self.asset_type.get().strip()
+        user = self.asset_user.get().strip()
+        if user and not (user.isascii() and user.isdigit()):
+            self._ui_error("Assets", "Issued to user ID must be a number, or blank.")
+            return
 
         def fn(aid):
-            payload = {"assetId": int(aid), "name": int(aid),
-                       "supplier": (self.asset_add_supplier.get().strip() or "CLIENT"),
-                       "model": self.asset_model.get().strip(),
-                       "type": self.asset_type.get().strip(),
-                       "productId": int(aid), "status": "ACTIVE",
-                       "issuedToUserId": int(self.asset_user.get() or 0)}
-            r = session.post(f"{API_BASE}/api/v1/assets", json=payload,
+            r = session.post(f"{API_BASE}/api/v1/assets",
+                              json=L.build_asset_add(aid, name, supplier, model, kind, user),
                               headers=api_headers(self.token, content_type="application/json"),
                               timeout=30)
-            return (aid, self.asset_model.get(),
-                    self.asset_add_supplier.get().strip() or "CLIENT"), r
-        self._loop(ids, "Asset Add", fn, ["Asset ID", "Model", "Supplier"])
+            return (aid, name or aid, model, supplier), r
+        self._loop(ids, "Asset Add", fn, ["Asset ID", "Name", "Model", "Supplier"])
 
     def _run_asset_update(self):
         ids = self._get_ids(self.asset_src)

@@ -376,6 +376,45 @@ def test_each_tool_sends_its_requests(win, wire, tool, src, ids, button, count, 
     assert win.log_panel.failed == 0
 
 
+def test_add_assets_sends_a_dhanuka_lock(win, wire):
+    sign_in(win)
+    press(win, "Assets")
+    win.asset_src["paste"].set("101\n102")
+    press(win, "Dhanuka lock")
+    press(win, "Add Assets")
+    wait(finished(win))
+    assert [json.loads(b) for _, _, b in wire.sent] == [
+        {"assetId": n, "name": "Dhanuka_Lock", "supplier": "DHANUKA_API",
+         "model": "SAFE_BUDDY_V7", "type": "WELDED_LOCK", "productId": n,
+         "status": "ACTIVE"} for n in (101, 102)]
+
+
+def test_add_assets_fuel_sensor_request_is_unchanged(win, wire):
+    sign_in(win)
+    press(win, "Assets")
+    press(win, "Dhanuka lock")
+    press(win, "Fuel sensor")
+    win.asset_src["paste"].set("101")
+    press(win, "Add Assets")
+    wait(finished(win))
+    assert json.loads(wire.sent[0][2]) == {
+        "assetId": 101, "name": 101, "supplier": "CLIENT", "model": "ESCORT_TDBLE",
+        "type": "FUEL_SENSOR", "productId": 101, "status": "ACTIVE",
+        "issuedToUserId": 14203}
+
+
+def test_add_assets_stops_on_a_bad_user_id(win, wire, monkeypatch):
+    sign_in(win)
+    press(win, "Assets")
+    shown = []
+    monkeypatch.setattr(win, "_ui_error", lambda *a: shown.append(a))
+    win.asset_src["paste"].set("101")
+    win.asset_user.set("abc")
+    press(win, "Add Assets")
+    wait(lambda: shown)
+    assert not wire.sent
+
+
 def excel(path, *rows):
     wb = openpyxl.Workbook()
     for r in rows:
