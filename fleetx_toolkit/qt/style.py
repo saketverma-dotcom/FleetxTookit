@@ -70,8 +70,7 @@ QLabel {{ background: transparent; }}
 #h2 {{ font-size: {s(15)}px; font-weight: 600; }}
 #lab {{ font-size: {s(13)}px; font-weight: 600; }}
 #dim {{ font-size: {s(13)}px; color: {p['dim']}; }}
-#small, #group {{ font-size: {s(12)}px; color: {p['dim']}; }}
-#group {{ font-weight: 600; }}
+#small {{ font-size: {s(12)}px; color: {p['dim']}; }}
 #okText {{ font-size: {s(13)}px; color: {p['ok']}; }}
 #badText {{ font-size: {s(13)}px; color: {p['bad']}; }}
 #warnText {{ font-size: {s(13)}px; color: {p['warn']}; }}
@@ -103,6 +102,13 @@ QPushButton[kind="nav"]:checked {{ background: {p['sel']}; color: {p['ink']};
   font-weight: 600; }}
 QPushButton[kind="nav"]:focus {{ border: 1px solid {p['acc']}; padding: 0 {s(10) - 1}px;
   min-height: {s(30) - 2}px; }}
+QPushButton[kind="group"] {{ background: {p['btn_hi']}; border: 1px solid {p['line']};
+  text-align: left; font-size: {s(16)}px; font-weight: 700; padding: 0 {s(10)}px;
+  min-height: {s(36)}px; }}
+QPushButton[kind="group"]:hover {{ background: {p['sel']}; }}
+QPushButton[kind="group"][here="true"] {{ border-color: {p['acc']}; }}
+QPushButton[kind="group"]:focus {{ border: 2px solid {p['acc']}; padding: 0 {s(10) - 1}px;
+  min-height: {s(36) - 2}px; }}
 QPushButton[kind="nav"]:disabled {{ color: {p['off']}; }}
 QPushButton[kind="link"] {{ color: {p['ink']}; text-decoration: underline;
   font-size: {s(13)}px; padding: 0 {s(4)}px; min-height: {s(26)}px; }}

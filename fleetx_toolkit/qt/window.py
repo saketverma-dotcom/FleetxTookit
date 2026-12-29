@@ -200,6 +200,7 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
         self._sms_standalone = False
         self.log_panel = self.split = self.stack = self.zoom_lbl = None
         self.nav, self._tool = {}, None
+        self._groups, self._open_group = {}, None
         self.dry_run_var = self.auto_retry_var = None      # not used for SMS alone
         for name in ("cmd_pick", "p1_pick", "p2_pick", "_msg_sim_cb", "_sms_sim_cb",
                      "sms_token", "sms_table", "_msg_view", "_bo_rows", "dev_supplier",
@@ -380,8 +381,7 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
             self._sms_authed = False
             return
         self.nav["SMS Users"].setVisible(self._sms_is_admin)
-        self._admin_label.setVisible(self._sms_is_admin or self.is_admin_user
-                                     and not self._sms_standalone)
+        self._show_groups()
         if self._sms_standalone:
             self._open("SMS Command")
         elif self._tool in SMS_TOOLS:
@@ -409,7 +409,7 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
         for name in ("_msg_sim_cb", "_sms_sim_cb", "sms_token", "sms_table", "_msg_view"):
             self.__dict__.pop(name, None)
         self.nav["SMS Users"].hide()
-        self._admin_label.setVisible(self.is_admin_user)
+        self._show_groups()
         self._open("SMS Command")
 
     def _build_shell(self, allowed, who, role, leave):
@@ -446,7 +446,7 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
         W.scaled(side, lambda: side.setFixedWidth(ST.px(232)))
         body = QWidget()
         body.setObjectName("sideBody")
-        lay = W.box(True, 1, (12, 14, 12, 10), body)
+        lay = W.box(True, 5, (12, 14, 12, 10), body)
         lay.addLayout(W.row(W.label("  FleetX Toolkit", "brand"),
                             W.label(f"v{APP_VERSION}", "small"), None, gap=8))
         for group, tools in GROUPS:
@@ -456,14 +456,13 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
                                           and not self._sms_standalone)]
             if not show:
                 continue
-            g = W.label(group, "group")
-            W.scaled(g, lambda g=g: g.setContentsMargins(ST.px(10), ST.px(7), 0, ST.px(2)))
-            lay.addWidget(g)
-            for t in show:
-                lay.addWidget(self._nav_button(t))
-        self._admin_label = g                # Admin is the last group
-        g.setVisible("User Access" in self.nav)
+            head = W.button("", lambda g=group: self._toggle_group(g), "group")
+            tools_box = QWidget()
+            W.add(W.box(True, 1, (12, 2, 0, 4), tools_box), *map(self._nav_button, show))
+            self._groups[group] = (head, tools_box, show)
+            W.add(lay, head, tools_box)
         self.nav["SMS Users"].hide()         # until an SMS admin signs in
+        self._show_groups()
         lay.addStretch(1)
 
         foot = QFrame()
@@ -492,6 +491,22 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
         sl = W.add(W.box(True, 0, parent=side), self._scroll(body), foot)
         sl.setStretch(0, 1)
         return side
+
+    def _toggle_group(self, group):
+        """A heading opens its own list and closes the others. The screen stays."""
+        self._open_group = None if group == self._open_group else group
+        self._show_groups()
+
+    def _show_groups(self):
+        for group, (head, tools_box, tools) in self._groups.items():
+            is_open = group == self._open_group
+            head.setText(f"{'▾' if is_open else '▸'}  {group}")
+            head.setAccessibleName(f"{group}, {'open' if is_open else 'closed'}")
+            head.setProperty("here", self._tool in tools)
+            head.style().unpolish(head)
+            head.style().polish(head)
+            head.setVisible(any(not self.nav[t].isHidden() for t in tools))
+            tools_box.setVisible(is_open)
 
     # ── pages: made when first opened, then kept ──
 
@@ -535,6 +550,9 @@ class Window(ToolPages, BulkPage, SmsPages, MessagingPage, AccessPage,
         self._show_stop()
         for n, b in self.nav.items():
             b.setChecked(n == name)
+        self._open_group = next((g for g, (_, _, tools) in self._groups.items()
+                                 if name in tools), self._open_group)
+        self._show_groups()
 
     def _page(self, title, text, *items):
         body = QWidget()

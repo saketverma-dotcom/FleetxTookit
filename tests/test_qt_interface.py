@@ -180,6 +180,11 @@ def wait(cond, secs=20):
 
 def press(w, text):
     QApplication.processEvents()
+    group = next((g for g, (_, _, tools) in getattr(w, "_groups", {}).items()
+                  if text in tools), None)
+    if group and group != w._open_group:     # a closed list: open it first, as a person would
+        QTest.mouseClick(w._groups[group][0], Qt.LeftButton)
+        QApplication.processEvents()
     b = next(b for b in w.findChildren(QPushButton) if b.text() == text and b.isVisible())
     QTest.mouseClick(b, Qt.LeftButton)
 
@@ -459,6 +464,29 @@ def test_tickets_follow_the_order_on_screen(win, wire):
     assert got == [win.assignee_pick[second]["id"]] * 2 + [win.assignee_pick[first]["id"]]
 
 
+def opened(w):
+    return [g for g, (_, tools_box, _) in w._groups.items() if tools_box.isVisible()]
+
+
+def test_menu_headings_open_and_close_their_lists(win):
+    sign_in(win)
+    QApplication.processEvents()
+    assert opened(win) == ["Tickets"]
+    page = win.stack.currentWidget()
+    head = win._groups["SIMs"][0]
+    QTest.mouseClick(head, Qt.LeftButton)
+    assert opened(win) == ["SIMs"] and win.stack.currentWidget() is page
+    assert win.nav["SIM Inventory"].isVisible() and win.nav["SIM Update"].isVisible()
+    assert win._groups["Tickets"][0].property("here") and not head.property("here")
+    QTest.mouseClick(head, Qt.LeftButton)
+    assert opened(win) == []
+    for group, (head, _, tools) in list(win._groups.items()):
+        if head.isVisible():
+            QTest.mouseClick(head, Qt.LeftButton)
+            assert opened(win) == [group]
+            assert head.fontInfo().pixelSize() > win.nav[tools[0]].fontInfo().pixelSize()
+
+
 def test_dry_run_in_settings_stops_every_tool(win, wire):
     sign_in(win)
     win.dry_run_var.set(True)
@@ -578,7 +606,7 @@ def test_app_opens_on_sms_and_works_without_a_fleetx_sign_in(win, wire, monkeypa
     wait(lambda: "Could not reach" in win._sms_login_status.label.text())
     sms_in(win, monkeypatch, admin=False)
     assert set(win.nav) == {"SMS Command", "Messaging", "SMS Users"}
-    assert not win.nav["SMS Users"].isVisible() and win.token is None
+    assert win.nav["SMS Users"].isHidden() and win.token is None
     wire.plan["sms.php"] = (200, {"code": "0", "id": 7})
     wire.plan["outbox_sms"] = (200, {"code": 0, "data": [
         {"id": 7, "send": 1, "delivered": 1, "is_send": 1, "is_delivered": 1}]})
@@ -600,13 +628,13 @@ def test_sms_inside_the_toolkit_asks_for_its_own_sign_in(win, monkeypatch):
     assert win.stack.currentWidget().property("tool") == "SMS sign in"
     sms_in(win, monkeypatch)
     assert win.stack.currentWidget().property("tool") == "Messaging"
-    assert win.log_panel.isHidden() and win.nav["SMS Users"].isVisible()
+    assert win.log_panel.isHidden() and not win.nav["SMS Users"].isHidden()
     press(win, "Tickets")
     assert not win.log_panel.isHidden()
     press(win, "SMS Command")
     press(win, "Sign out")
     assert win.stack.currentWidget().property("tool") == "SMS sign in"
-    assert not win.nav["SMS Users"].isVisible()
+    assert win.nav["SMS Users"].isHidden()
 
 
 def test_stop_stays_in_reach_when_the_log_is_hidden(win, server, monkeypatch):

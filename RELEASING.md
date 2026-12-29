@@ -1,6 +1,6 @@
 # RELEASING — FleetX Toolkit
 
-## Releasing v5.1 (the move to PySide6, plus Dhanuka locks in Assets)
+## Releasing v5.2 (PySide6, Dhanuka locks, menu headings)
 
 1. **Try it from source.** Run `Start_New_Interface.bat`. It needs Python 3.12 or
    newer and installs the rest the first time. Settings, saved sign-ins and the
@@ -9,7 +9,7 @@
    Command Prompt there, and run:
 
    ```
-   git rm -r -q --ignore-unmatch fleetx_toolkit/ui fleetx_toolkit/theme.py tests/test_zoom.py tests/test_theme.py && git add -A && git commit -m "v5.1" && git push origin main
+   git rm -r -q --ignore-unmatch fleetx_toolkit/ui fleetx_toolkit/theme.py tests/test_zoom.py tests/test_theme.py && git add -A && git commit -m "v5.2" && git push origin main
    ```
 
    The first part removes the old Tkinter screens. A push to `main` only runs the tests.
@@ -19,13 +19,13 @@
 4. **Release to everyone.**
 
    ```
-   git tag v5.1 && git push origin main v5.1
+   git tag v5.2 && git push origin main v5.2
    ```
 
    Everyone sees the Update button at their next sign in.
 
 **To go back:** set `_latest_version`, `_download_url` and `_sha256` in the access Gist
-to the last v4 release. That stops new updates. Anyone already on v5.1 has to
+to the last v4 release. That stops new updates. Anyone already on v5.2 has to
 download the v4 exe from its GitHub release, because the updater only moves forward.
 
 Keep `pyinstaller==6.9.0` in the workflow until nobody is on v4.1.1 or older, for the
